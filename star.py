@@ -2,7 +2,6 @@
 import subprocess
 import os
 import random
-import math
 from datetime import datetime, timedelta
 
 random.seed(42)
@@ -11,45 +10,26 @@ WEEKS = 52
 today = datetime.now().date()
 start_date = today - timedelta(days=WEEKS * 7)
 
-def inside_star(x, y):
-    # Five-pointed star polygon
-    points = []
+# Heart equation, mapped onto the contribution grid
+def is_heart(x, y):
+    return (x*x + y*y - 1)**3 - x*x*y**3 <= 0
 
-    for i in range(10):
-        angle = math.pi / 2 + i * math.pi / 5
-        radius = 1.0 if i % 2 == 0 else 0.42
-        points.append((
-            radius * math.cos(angle),
-            radius * math.sin(angle)
-        ))
-
-    inside = False
-    j = len(points) - 1
-
-    for i in range(len(points)):
-        xi, yi = points[i]
-        xj, yj = points[j]
-
-        if ((yi > y) != (yj > y)) and (
-            x < (xj - xi) * (y - yi) / (yj - yi) + xi
-        ):
-            inside = not inside
-
-        j = i
-
-    return inside
-
-
+# Generate commits
 for week in range(WEEKS):
     for day in range(7):
 
-        x = (week - 25.5) / 20
+        # Normalize coordinates
+        x = (week - 25.5) / 19
         y = (3 - day) / 3.0
 
-        if not inside_star(x, y):
+        if not is_heart(x, y):
             continue
 
-        commits = random.randint(1, 4)
+        # Vary intensity towards the center
+        intensity = random.choices(
+            [1, 2, 3, 4],
+            weights=[15, 25, 30, 30]
+        )[0]
 
         commit_date = start_date + timedelta(
             days=week * 7 + day
@@ -67,15 +47,15 @@ for week in range(WEEKS):
         env["GIT_AUTHOR_DATE"] = timestamp
         env["GIT_COMMITTER_DATE"] = timestamp
 
-        for _ in range(commits):
+        for _ in range(intensity):
             subprocess.run(
                 [
                     "git", "commit",
                     "--allow-empty",
-                    "-m", "chore: update"
+                    "-m", "chore: contribution"
                 ],
                 check=True,
                 env=env
             )
 
-print("Star pattern generated!")
+print("Heart pattern generated!")
